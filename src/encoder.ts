@@ -261,7 +261,7 @@ export async function encodeMedia(
   const segDuration = Math.min(info.duration, config.statusSegmentSeconds);
   const vKbps = calcTargetVideoKbps(segDuration, config.statusMaxMb, 128);
   const scaleFilter =
-    "scale='if(gt(iw,ih),min(1920,iw),min(1080,iw))':'if(gt(iw,ih),min(1080,ih),min(1920,ih))':force_original_aspect_ratio=decrease,pad=ceil(iw/2)*2:ceil(ih/2)*2,unsharp=5:5:0.8:3:3:0.4";
+    "scale='if(gt(iw,ih),min(1920,iw),min(1080,iw))':'if(gt(iw,ih),min(1080,ih),min(1920,ih))':force_original_aspect_ratio=decrease,pad=ceil(iw/2)*2:ceil(ih/2)*2";
 
   if (info.duration > config.statusSegmentSeconds) {
     const pattern = path.join(jobDir, "status_part_%03d.mp4");
