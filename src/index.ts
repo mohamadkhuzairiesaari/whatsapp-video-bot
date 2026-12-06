@@ -22,9 +22,8 @@ const queue = new JobQueue();
 const botSentIds = new Set<string>();
 
 const HELP_TEXT = [
-  "╭──────────────────────────╮",
-  "│  🎬 *Zairie Bot* • Video Encoder  │",
-  "╰──────────────────────────╯",
+  "*🎬 Zairie Bot • Video Encoder*",
+  "━━━━━━━━━━━━━━━",
   "",
   "Send a *video* (or *Document* for best quality) with a command in the caption, or reply to a video with:",
   "",
