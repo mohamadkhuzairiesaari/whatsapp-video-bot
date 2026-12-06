@@ -92,7 +92,7 @@ export async function probeVideo(inputPath: string): Promise<VideoInfo> {
 function calcTargetVideoKbps(durationSec: number, targetMb: number, audioKbps = 128): number {
   const totalBits = targetMb * 8 * 1024 * 1024;
   const totalKbps = totalBits / Math.max(1, durationSec) / 1000;
-  return Math.max(200, Math.min(4500, Math.floor(totalKbps - audioKbps)));
+  return Math.max(200, Math.min(8000, Math.floor(totalKbps - audioKbps)));
 }
 
 export async function encodeMedia(
@@ -279,10 +279,10 @@ export async function encodeMedia(
       "libx264",
       "-preset",
       preset,
-      "-b:v",
-      `${vKbps}k`,
+      "-crf",
+      "20",
       "-maxrate",
-      `${Math.round(vKbps * 1.15)}k`,
+      `${vKbps}k`,
       "-bufsize",
       `${vKbps * 2}k`,
       "-pix_fmt",
