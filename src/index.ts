@@ -3,6 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { Boom } from "@hapi/boom";
 import makeWASocket, {
+  Browsers,
   DisconnectReason,
   downloadMediaMessage,
   fetchLatestBaileysVersion,
@@ -268,6 +269,7 @@ async function startBot(): Promise<void> {
     version,
     logger,
     auth: state,
+    browser: Browsers.ubuntu("Chrome"),
     printQRInTerminal: false,
   });
 
@@ -285,7 +287,9 @@ async function startBot(): Promise<void> {
       const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
       console.log(`Connection closed (status=${statusCode}). Reconnecting=${shouldReconnect}`);
       if (shouldReconnect) {
-        void startBot();
+        setTimeout(() => {
+          void startBot();
+        }, 2000);
       } else {
         console.log("Logged out. Delete auth_info/ and restart to scan a new QR code.");
       }
