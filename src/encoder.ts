@@ -184,6 +184,7 @@ export async function encodeMedia(
 
   if (mode.type === "resolution") {
     const out = path.join(jobDir, `encoded_${mode.height}p.mp4`);
+    const is4k = mode.height === 2160;
     await runProcess("ffmpeg", [
       "-y",
       "-i",
@@ -197,7 +198,7 @@ export async function encodeMedia(
       "-preset",
       preset,
       "-crf",
-      "23",
+      is4k ? "18" : "23",
       "-pix_fmt",
       "yuv420p",
       "-c:a",
@@ -208,7 +209,6 @@ export async function encodeMedia(
       "+faststart",
       out,
     ]);
-    const is4k = mode.height === 2160;
     return {
       files: [out],
       mimeType: "video/mp4",
