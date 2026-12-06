@@ -23,8 +23,8 @@ function parseAllowedNumbers(raw: string | undefined): Set<string> | null {
 export const config: BotConfig = {
   authDir: path.resolve(process.cwd(), "auth_info"),
   tmpDir: path.resolve(process.cwd(), "tmp"),
-  ffmpegThreads: Math.max(1, Number(process.env.FFMPEG_THREADS || 4)),
-  ffmpegPreset: process.env.FFMPEG_PRESET || "veryfast",
+  ffmpegThreads: Math.max(0, Number(process.env.FFMPEG_THREADS ?? 0)),
+  ffmpegPreset: process.env.FFMPEG_PRESET || "superfast",
   maxInputMb: Math.max(10, Number(process.env.MAX_INPUT_MB || 2048)),
   statusMaxMb: Math.max(5, Number(process.env.STATUS_MAX_MB || 15.5)),
   statusSegmentSeconds: Math.max(15, Number(process.env.STATUS_SEGMENT_SECONDS || 60)),
