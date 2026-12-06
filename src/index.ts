@@ -22,17 +22,19 @@ const queue = new JobQueue();
 const botSentIds = new Set<string>();
 
 const HELP_TEXT = [
-  "*🎬 WhatsApp Video Encoder Bot*",
+  "╭──────────────────────────╮",
+  "│  🎬 *Zairie Bot* • Video Encoder  │",
+  "╰──────────────────────────╯",
   "",
-  "Send a *video* (or *video as Document* for best quality) with a command in the caption, or reply to a video with:",
+  "Send a *video* (or *Document* for best quality) with a command in the caption, or reply to a video with:",
   "",
-  "• *(no caption)* or `!status` — HD Status preset (1080p H.264 30fps, <=15.5 MB, auto-splits >60s)",
-  "• `!4k` / `!1080p` / `!720p` / `!480p` — Resize & compress MP4 (`!4k` sent as document)",
-  "• `!compress <mb>` — Target file size (e.g. `!compress 12`)",
-  "• `!hevc` — Smaller H.265 file (sent as document)",
-  "• `!mp3` — Extract audio as MP3",
-  "• `!gif` — Convert up to 15s to GIF",
-  "• `!help` — Show this menu",
+  "▸ *(no caption)* / `!status` — HD Status (1080p, `<=15.5 MB`, auto-split >60s)",
+  "▸ `!4k` / `!1080p` / `!720p` / `!480p` — Resize & compress (`!4k` as document)",
+  "▸ `!compress <mb>` — Target file size (e.g. `!compress 12`)",
+  "▸ `!hevc` — Smaller H.265 file (sent as document)",
+  "▸ `!mp3` — Extract audio as MP3",
+  "▸ `!gif` — Convert up to 15s to GIF",
+  "▸ `!help` — Show this menu",
 ].join("\n");
 
 function trackBotMessage(sent?: proto.WebMessageInfo | null): void {
