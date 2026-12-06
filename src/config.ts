@@ -25,7 +25,7 @@ export const config: BotConfig = {
   tmpDir: path.resolve(process.cwd(), "tmp"),
   ffmpegThreads: Math.max(1, Number(process.env.FFMPEG_THREADS || 4)),
   ffmpegPreset: process.env.FFMPEG_PRESET || "veryfast",
-  maxInputMb: Math.max(10, Number(process.env.MAX_INPUT_MB || 250)),
+  maxInputMb: Math.max(10, Number(process.env.MAX_INPUT_MB || 2048)),
   statusMaxMb: Math.max(5, Number(process.env.STATUS_MAX_MB || 15.5)),
   statusSegmentSeconds: Math.max(15, Number(process.env.STATUS_SEGMENT_SECONDS || 60)),
   allowedNumbers: parseAllowedNumbers(process.env.ALLOWED_NUMBERS),
