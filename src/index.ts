@@ -27,7 +27,7 @@ const HELP_TEXT = [
   "Send a *video* (or *video as Document* for best quality) with a command in the caption, or reply to a video with:",
   "",
   "• *(no caption)* or `!status` — HD Status preset (1080p H.264 30fps, <=15.5 MB, auto-splits >60s)",
-  "• `!1080p` / `!720p` / `!480p` — Resize & compress MP4",
+  "• `!4k` / `!1080p` / `!720p` / `!480p` — Resize & compress MP4 (`!4k` sent as document)",
   "• `!compress <mb>` — Target file size (e.g. `!compress 12`)",
   "• `!hevc` — Smaller H.265 file (sent as document)",
   "• `!mp3` — Extract audio as MP3",
@@ -50,6 +50,7 @@ function parseCommand(text: string): EncodeMode | "help" | null {
   if (!clean) return { type: "status" };
   if (clean === "!help" || clean === "!menu" || clean === "/help") return "help";
   if (clean === "!status" || clean === "/status") return { type: "status" };
+  if (clean === "!4k" || clean === "!2160p") return { type: "resolution", height: 2160 };
   if (clean === "!1080p") return { type: "resolution", height: 1080 };
   if (clean === "!720p") return { type: "resolution", height: 720 };
   if (clean === "!480p") return { type: "resolution", height: 480 };

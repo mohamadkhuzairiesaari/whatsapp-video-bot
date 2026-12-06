@@ -5,7 +5,7 @@ import { config } from "./config";
 
 export type EncodeMode =
   | { type: "status" }
-  | { type: "resolution"; height: 480 | 720 | 1080 }
+  | { type: "resolution"; height: 480 | 720 | 1080 | 2160 }
   | { type: "compress"; targetMb: number }
   | { type: "hevc" }
   | { type: "mp3" }
@@ -208,11 +208,12 @@ export async function encodeMedia(
       "+faststart",
       out,
     ]);
+    const is4k = mode.height === 2160;
     return {
       files: [out],
       mimeType: "video/mp4",
-      sendAsDocument: false,
-      summary: `Encoded ${mode.height}p H.264 MP4`,
+      sendAsDocument: is4k,
+      summary: is4k ? "Encoded 4K (2160p) H.264 MP4" : `Encoded ${mode.height}p H.264 MP4`,
     };
   }
 
