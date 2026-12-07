@@ -25,6 +25,74 @@ export interface EncodeResult {
   summary: string;
 }
 
+export async function encodeImage(
+  inputPath: string,
+  jobDir: string,
+  mode: EncodeMode
+): Promise<EncodeResult> {
+  const out = path.join(jobDir, "output.jpg");
+
+  if (mode.type === "resolution") {
+    const is4k = mode.height === 2160;
+    await runProcess("ffmpeg", [
+      "-y",
+      "-i",
+      inputPath,
+      "-vf",
+      `scale=-2:'min(${mode.height},ih)'`,
+      "-q:v",
+      is4k ? "1" : "2",
+      out,
+    ]);
+    return {
+      files: [out],
+      mimeType: "image/jpeg",
+      sendAsDocument: is4k,
+      summary: is4k ? "Encoded 4K (2160p) Image" : `Encoded ${mode.height}p Image`,
+    };
+  }
+
+  if (mode.type === "compress") {
+    await runProcess("ffmpeg", [
+      "-y",
+      "-i",
+      inputPath,
+      "-vf",
+      "scale=-2:'min(1440,ih)'",
+      "-q:v",
+      "6",
+      out,
+    ]);
+    return {
+      files: [out],
+      mimeType: "image/jpeg",
+      sendAsDocument: false,
+      summary: "Compressed Image",
+    };
+  }
+
+  // Default: .hd / .hd 2k / .hd 4k
+  const maxH = mode.type === "status" ? (mode.maxHeight ?? 1080) : 1080;
+  const resLabel = maxH === 2160 ? "4K" : maxH === 1440 ? "2K" : "1080p";
+  await runProcess("ffmpeg", [
+    "-y",
+    "-i",
+    inputPath,
+    "-vf",
+    `scale=-2:'min(${maxH},ih)'`,
+    "-q:v",
+    "2",
+    out,
+  ]);
+
+  return {
+    files: [out],
+    mimeType: "image/jpeg",
+    sendAsDocument: false,
+    summary: `HD Image (${resLabel} JPEG)`,
+  };
+}
+
 function runProcess(bin: string, args: string[]): Promise<string> {
   return new Promise((resolve, reject) => {
     const child = spawn(bin, args, { windowsHide: true });

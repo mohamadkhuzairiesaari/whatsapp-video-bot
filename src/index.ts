@@ -14,7 +14,7 @@ import makeWASocket, {
 import pino from "pino";
 import qrcode from "qrcode-terminal";
 import { config } from "./config";
-import { checkFfmpegAvailable, encodeMedia, EncodeMode } from "./encoder";
+import { checkFfmpegAvailable, encodeImage, encodeMedia, EncodeMode } from "./encoder";
 import { JobQueue } from "./queue";
 
 const logger = pino({ level: "warn" });
@@ -25,7 +25,7 @@ const HELP_TEXT = [
   "*🎬 Zairie Bot • Video Encoder*",
   "━━━━━━━━━━━━━━━",
   "",
-  "Send a *video* (or *Document* for best quality) with a command in the caption, or reply to a video with:",
+  "Send a *video* or *picture* (or *Document* for best quality) with a command in the caption, or reply to one with:",
   "",
   "▸ *(no caption)* / `.hd` — HD Status (1080p 60fps, `<=15.5 MB`, auto-split >60s)",
   "▸ `.hd 2k` / `.hd 4k` — HD Status in 2K or 4K (60fps, `<=15.5 MB`)",
@@ -79,28 +79,49 @@ function isAllowedSender(jid: string): boolean {
 
 function extractMediaMessage(msg: proto.IMessage | null | undefined): {
   target: proto.IWebMessageInfo | null;
+  mediaKind: "video" | "image" | null;
   caption: string;
   sizeBytes: number;
 } {
-  if (!msg) return { target: null, caption: "", sizeBytes: 0 };
+  if (!msg) return { target: null, mediaKind: null, caption: "", sizeBytes: 0 };
 
   if (msg.videoMessage) {
     return {
       target: { key: {}, message: { videoMessage: msg.videoMessage } },
+      mediaKind: "video",
       caption: msg.videoMessage.caption || "",
       sizeBytes: Number(msg.videoMessage.fileLength || 0),
+    };
+  }
+
+  if (msg.imageMessage) {
+    return {
+      target: { key: {}, message: { imageMessage: msg.imageMessage } },
+      mediaKind: "image",
+      caption: msg.imageMessage.caption || "",
+      sizeBytes: Number(msg.imageMessage.fileLength || 0),
     };
   }
 
   if (msg.documentMessage && msg.documentMessage.mimetype?.startsWith("video/")) {
     return {
       target: { key: {}, message: { documentMessage: msg.documentMessage } },
+      mediaKind: "video",
       caption: msg.documentMessage.caption || "",
       sizeBytes: Number(msg.documentMessage.fileLength || 0),
     };
   }
 
-  // Support replying to a video/document message with a command (ignore replies to WhatsApp Statuses)
+  if (msg.documentMessage && msg.documentMessage.mimetype?.startsWith("image/")) {
+    return {
+      target: { key: {}, message: { documentMessage: msg.documentMessage } },
+      mediaKind: "image",
+      caption: msg.documentMessage.caption || "",
+      sizeBytes: Number(msg.documentMessage.fileLength || 0),
+    };
+  }
+
+  // Support replying to a video/image/document message with a command (ignore replies to WhatsApp Statuses)
   const contextInfo = msg.extendedTextMessage?.contextInfo;
   const isStatusReply = contextInfo?.remoteJid === "status@broadcast";
   const quoted = isStatusReply ? undefined : contextInfo?.quotedMessage;
@@ -108,19 +129,37 @@ function extractMediaMessage(msg: proto.IMessage | null | undefined): {
   if (quoted?.videoMessage) {
     return {
       target: { key: {}, message: { videoMessage: quoted.videoMessage } },
+      mediaKind: "video",
       caption: textCmd,
       sizeBytes: Number(quoted.videoMessage.fileLength || 0),
+    };
+  }
+  if (quoted?.imageMessage) {
+    return {
+      target: { key: {}, message: { imageMessage: quoted.imageMessage } },
+      mediaKind: "image",
+      caption: textCmd,
+      sizeBytes: Number(quoted.imageMessage.fileLength || 0),
     };
   }
   if (quoted?.documentMessage && quoted.documentMessage.mimetype?.startsWith("video/")) {
     return {
       target: { key: {}, message: { documentMessage: quoted.documentMessage } },
+      mediaKind: "video",
+      caption: textCmd,
+      sizeBytes: Number(quoted.documentMessage.fileLength || 0),
+    };
+  }
+  if (quoted?.documentMessage && quoted.documentMessage.mimetype?.startsWith("image/")) {
+    return {
+      target: { key: {}, message: { documentMessage: quoted.documentMessage } },
+      mediaKind: "image",
       caption: textCmd,
       sizeBytes: Number(quoted.documentMessage.fileLength || 0),
     };
   }
 
-  return { target: null, caption: textCmd, sizeBytes: 0 };
+  return { target: null, mediaKind: null, caption: textCmd, sizeBytes: 0 };
 }
 
 async function handleIncomingMessage(sock: WASocket, m: proto.IWebMessageInfo): Promise<void> {
@@ -130,7 +169,7 @@ async function handleIncomingMessage(sock: WASocket, m: proto.IWebMessageInfo): 
   if (msgId && botSentIds.has(msgId)) return;
   if (!isAllowedSender(remoteJid)) return;
 
-  const { target, caption, sizeBytes } = extractMediaMessage(m.message);
+  const { target, mediaKind, caption, sizeBytes } = extractMediaMessage(m.message);
   const parsed = parseCommand(caption);
 
   if (!target) {
@@ -190,10 +229,14 @@ async function handleIncomingMessage(sock: WASocket, m: proto.IWebMessageInfo): 
           { logger, reuploadRequest: sock.updateMediaMessage }
         );
 
-        const inputPath = path.join(jobDir, "input.mp4");
+        const inputExt = mediaKind === "image" ? "input.img" : "input.mp4";
+        const inputPath = path.join(jobDir, inputExt);
         await fs.writeFile(inputPath, buffer);
 
-        const result = await encodeMedia(inputPath, jobDir, parsed);
+        const result =
+          mediaKind === "image"
+            ? await encodeImage(inputPath, jobDir, parsed)
+            : await encodeMedia(inputPath, jobDir, parsed);
 
         for (let i = 0; i < result.files.length; i++) {
           const filePath = result.files[i];
@@ -221,6 +264,12 @@ async function handleIncomingMessage(sock: WASocket, m: proto.IWebMessageInfo): 
                 fileName: path.basename(filePath),
                 caption: outCaption,
               },
+              { quoted: m }
+            );
+          } else if (result.mimeType.startsWith("image/")) {
+            sent = await sock.sendMessage(
+              remoteJid,
+              { image: data, caption: outCaption },
               { quoted: m }
             );
           } else {
