@@ -100,8 +100,10 @@ function extractMediaMessage(msg: proto.IMessage | null | undefined): {
     };
   }
 
-  // Support replying to a video/document message with a command
-  const quoted = msg.extendedTextMessage?.contextInfo?.quotedMessage;
+  // Support replying to a video/document message with a command (ignore replies to WhatsApp Statuses)
+  const contextInfo = msg.extendedTextMessage?.contextInfo;
+  const isStatusReply = contextInfo?.remoteJid === "status@broadcast";
+  const quoted = isStatusReply ? undefined : contextInfo?.quotedMessage;
   const textCmd = msg.extendedTextMessage?.text || msg.conversation || "";
   if (quoted?.videoMessage) {
     return {
