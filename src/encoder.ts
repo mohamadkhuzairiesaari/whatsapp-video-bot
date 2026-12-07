@@ -4,7 +4,7 @@ import path from "node:path";
 import { config } from "./config";
 
 export type EncodeMode =
-  | { type: "status" }
+  | { type: "status"; maxHeight?: 1080 | 1440 | 2160 }
   | { type: "resolution"; height: 480 | 720 | 1080 | 2160 }
   | { type: "compress"; targetMb: number }
   | { type: "hevc" }
@@ -256,12 +256,15 @@ export async function encodeMedia(
     };
   }
 
-  // Default: "status" mode (inspired by WAstatus)
-  // Targets 1080p max, 30fps, H.264, under ~15.5 MB per segment, auto-split at 60s
+  // Default: "status" (.hd) mode (inspired by WAstatus)
+  // Targets 1080p/2K/4K max, 60fps, H.264, under ~15.5 MB per segment, auto-split at 60s
+  const maxH = mode.maxHeight ?? 1080;
+  const maxW = maxH === 2160 ? 3840 : maxH === 1440 ? 2560 : 1920;
+  const resLabel = maxH === 2160 ? "4K" : maxH === 1440 ? "2K" : "1080p";
   const segDuration = Math.min(info.duration, config.statusSegmentSeconds);
   const vKbps = calcTargetVideoKbps(segDuration, config.statusMaxMb, 128);
   const scaleFilter =
-    "scale='if(gt(iw,ih),min(1920,iw),min(1080,iw))':'if(gt(iw,ih),min(1080,ih),min(1920,ih))':force_original_aspect_ratio=decrease,pad=ceil(iw/2)*2:ceil(ih/2)*2";
+    `scale='if(gt(iw,ih),min(${maxW},iw),min(${maxH},iw))':'if(gt(iw,ih),min(${maxH},ih),min(${maxW},ih))':force_original_aspect_ratio=decrease,pad=ceil(iw/2)*2:ceil(ih/2)*2`;
 
   if (info.duration > config.statusSegmentSeconds) {
     const pattern = path.join(jobDir, "status_part_%03d.mp4");
@@ -274,7 +277,7 @@ export async function encodeMedia(
       "-vf",
       scaleFilter,
       "-r",
-      "30",
+      "60",
       "-c:v",
       "libx264",
       "-preset",
@@ -314,7 +317,7 @@ export async function encodeMedia(
       files: parts,
       mimeType: "video/mp4",
       sendAsDocument: false,
-      summary: `HD Status ready (${parts.length} parts, <=${config.statusMaxMb} MB each)`,
+      summary: `HD Status (${resLabel} 60fps, ${parts.length} parts, <=${config.statusMaxMb} MB each)`,
     };
   }
 
@@ -354,6 +357,6 @@ export async function encodeMedia(
     files: [out],
     mimeType: "video/mp4",
     sendAsDocument: false,
-    summary: `HD Status ready (1080p H.264 30fps, <=${config.statusMaxMb} MB)`,
+    summary: `HD Status (${resLabel} H.264 60fps, <=${config.statusMaxMb} MB)`,
   };
 }

@@ -27,13 +27,14 @@ const HELP_TEXT = [
   "",
   "Send a *video* (or *Document* for best quality) with a command in the caption, or reply to a video with:",
   "",
-  "▸ *(no caption)* / `!status` — HD Status (1080p, `<=15.5 MB`, auto-split >60s)",
-  "▸ `!4k` / `!1080p` / `!720p` / `!480p` — Resize & compress (`!4k` as document)",
-  "▸ `!compress <mb>` — Target file size (e.g. `!compress 12`)",
-  "▸ `!hevc` — Smaller H.265 file (sent as document)",
-  "▸ `!mp3` — Extract audio as MP3",
-  "▸ `!gif` — Convert up to 15s to GIF",
-  "▸ `!help` — Show this menu",
+  "▸ *(no caption)* / `.hd` — HD Status (1080p 60fps, `<=15.5 MB`, auto-split >60s)",
+  "▸ `.hd 2k` / `.hd 4k` — HD Status in 2K or 4K (60fps, `<=15.5 MB`)",
+  "▸ `.4k` / `.1080p` / `.720p` / `.480p` — Resize & compress (`.4k` as document)",
+  "▸ `.compress <mb>` — Target file size (e.g. `.compress 12`)",
+  "▸ `.hevc` — Smaller H.265 file (sent as document)",
+  "▸ `.mp3` — Extract audio as MP3",
+  "▸ `.gif` — Convert up to 15s to GIF",
+  "▸ `.help` — Show this menu",
 ].join("\n");
 
 function trackBotMessage(sent?: proto.WebMessageInfo | null): void {
@@ -48,18 +49,20 @@ function trackBotMessage(sent?: proto.WebMessageInfo | null): void {
 
 function parseCommand(text: string): EncodeMode | "help" | null {
   const clean = text.trim().toLowerCase();
-  if (!clean) return { type: "status" };
-  if (clean === "!help" || clean === "!menu" || clean === "/help") return "help";
-  if (clean === "!status" || clean === "/status") return { type: "status" };
-  if (clean === "!4k" || clean === "!2160p") return { type: "resolution", height: 2160 };
-  if (clean === "!1080p") return { type: "resolution", height: 1080 };
-  if (clean === "!720p") return { type: "resolution", height: 720 };
-  if (clean === "!480p") return { type: "resolution", height: 480 };
-  if (clean === "!hevc" || clean === "!h265") return { type: "hevc" };
-  if (clean === "!mp3" || clean === "!audio") return { type: "mp3" };
-  if (clean === "!gif") return { type: "gif" };
+  if (!clean) return { type: "status", maxHeight: 1080 };
+  if (clean === ".help" || clean === ".menu") return "help";
+  if (clean === ".hd" || clean === ".hd 1080p") return { type: "status", maxHeight: 1080 };
+  if (clean === ".hd 2k" || clean === ".hd 1440p") return { type: "status", maxHeight: 1440 };
+  if (clean === ".hd 4k" || clean === ".hd 2160p") return { type: "status", maxHeight: 2160 };
+  if (clean === ".4k" || clean === ".2160p") return { type: "resolution", height: 2160 };
+  if (clean === ".1080p") return { type: "resolution", height: 1080 };
+  if (clean === ".720p") return { type: "resolution", height: 720 };
+  if (clean === ".480p") return { type: "resolution", height: 480 };
+  if (clean === ".hevc" || clean === ".h265") return { type: "hevc" };
+  if (clean === ".mp3" || clean === ".audio") return { type: "mp3" };
+  if (clean === ".gif") return { type: "gif" };
 
-  const compressMatch = clean.match(/^!compress\s+(\d+(?:\.\d+)?)$/);
+  const compressMatch = clean.match(/^\.compress\s+(\d+(?:\.\d+)?)$/);
   if (compressMatch) {
     const mb = Math.max(2, Math.min(200, Number(compressMatch[1])));
     return { type: "compress", targetMb: mb };
@@ -145,7 +148,7 @@ async function handleIncomingMessage(sock: WASocket, m: proto.IWebMessageInfo): 
   if (!parsed) {
     const sent = await sock.sendMessage(
       remoteJid,
-      { text: "Unknown command. Send `!help` to see available video commands." },
+      { text: "Unknown command. Send `.help` to see available video commands." },
       { quoted: m }
     );
     trackBotMessage(sent);
