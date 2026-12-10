@@ -399,7 +399,7 @@ export async function encodeMedia(
     "-vf",
     scaleFilter,
     "-r",
-    "30",
+    "60",
     "-c:v",
     "libx264",
     "-preset",
