@@ -27,7 +27,7 @@ const HELP_TEXT = [
   "",
   "Send a *video* or *picture* (or *Document* for best quality) with a command in the caption, or reply to one with:",
   "",
-  "▸ *(no caption)* / `.hd` — HD Status (1080p 60fps, `<=15.5 MB`, auto-split >60s)",
+  "▸ `.hd` — HD Status (1080p 60fps, `<=15.5 MB`, auto-split >60s)",
   "▸ `.hd 2k` / `.hd 4k` — HD Status in 2K or 4K (60fps, `<=15.5 MB`)",
   "▸ `.4k` / `.1080p` / `.720p` / `.480p` — Resize & compress (`.4k` as document)",
   "▸ `.compress <mb>` — Target file size (e.g. `.compress 12`)",
@@ -49,7 +49,7 @@ function trackBotMessage(sent?: proto.WebMessageInfo | null): void {
 
 function parseCommand(text: string): EncodeMode | "help" | null {
   const clean = text.trim().toLowerCase();
-  if (!clean) return { type: "status", maxHeight: 1080 };
+  if (!clean) return null;
   if (clean === ".help" || clean === ".menu") return "help";
   if (clean === ".hd" || clean === ".hd 1080p") return { type: "status", maxHeight: 1080 };
   if (clean === ".hd 2k" || clean === ".hd 1440p") return { type: "status", maxHeight: 1440 };
@@ -165,11 +165,12 @@ function extractMediaMessage(msg: proto.IMessage | null | undefined): {
 async function handleIncomingMessage(sock: WASocket, m: proto.IWebMessageInfo): Promise<void> {
   const remoteJid = m.key.remoteJid;
   const msgId = m.key.id;
-  if (!remoteJid || remoteJid === "status@broadcast") return;
+  if (!remoteJid || remoteJid === "status@broadcast" || remoteJid.endsWith("@g.us")) return;
   if (msgId && botSentIds.has(msgId)) return;
   if (!isAllowedSender(remoteJid)) return;
 
   const { target, mediaKind, caption, sizeBytes } = extractMediaMessage(m.message);
+  if (target && !caption.trim()) return;
   const parsed = parseCommand(caption);
 
   if (!target) {
