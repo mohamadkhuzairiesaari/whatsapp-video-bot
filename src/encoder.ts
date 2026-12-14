@@ -329,8 +329,8 @@ export async function encodeMedia(
   const maxH = mode.maxHeight ?? 1080;
   const maxW = maxH === 2160 ? 3840 : maxH === 1440 ? 2560 : 1920;
   const resLabel = maxH === 2160 ? "4K" : maxH === 1440 ? "2K" : "1080p";
-  const statusFps = maxH === 2160 ? "30" : "60";
-  const statusPreset = maxH === 2160 ? "veryfast" : preset;
+  const statusFps = maxH >= 1440 ? "30" : "60";
+  const statusPreset = maxH >= 1440 ? "veryfast" : preset;
   const segDuration = Math.min(info.duration, config.statusSegmentSeconds);
   const vKbps = calcTargetVideoKbps(segDuration, config.statusMaxMb, 128);
   const scaleFilter =
