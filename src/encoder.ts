@@ -329,6 +329,8 @@ export async function encodeMedia(
   const maxH = mode.maxHeight ?? 1080;
   const maxW = maxH === 2160 ? 3840 : maxH === 1440 ? 2560 : 1920;
   const resLabel = maxH === 2160 ? "4K" : maxH === 1440 ? "2K" : "1080p";
+  const statusFps = maxH === 2160 ? "30" : "60";
+  const statusPreset = maxH === 2160 ? "veryfast" : preset;
   const segDuration = Math.min(info.duration, config.statusSegmentSeconds);
   const vKbps = calcTargetVideoKbps(segDuration, config.statusMaxMb, 128);
   const scaleFilter =
@@ -345,11 +347,11 @@ export async function encodeMedia(
       "-vf",
       scaleFilter,
       "-r",
-      "60",
+      statusFps,
       "-c:v",
       "libx264",
       "-preset",
-      preset,
+      statusPreset,
       "-crf",
       "20",
       "-maxrate",
@@ -385,7 +387,7 @@ export async function encodeMedia(
       files: parts,
       mimeType: "video/mp4",
       sendAsDocument: false,
-      summary: `HD Status (${resLabel} 60fps, ${parts.length} parts, <=${config.statusMaxMb} MB each)`,
+      summary: `HD Status (${resLabel} ${statusFps}fps, ${parts.length} parts, <=${config.statusMaxMb} MB each)`,
     };
   }
 
@@ -425,6 +427,6 @@ export async function encodeMedia(
     files: [out],
     mimeType: "video/mp4",
     sendAsDocument: false,
-    summary: `HD Status (${resLabel} H.264 60fps, <=${config.statusMaxMb} MB)`,
+    summary: `HD Status (${resLabel} H.264 ${statusFps}fps, <=${config.statusMaxMb} MB)`,
   };
 }
